@@ -1,65 +1,156 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import { questions, personalities, PersonalityType } from "./data/quiz-data";
+
+type Screen = "start" | "quiz" | "results";
+
+interface Scores {
+  earlyBird: number;
+  adventurer: number;
+  intellectual: number;
+}
 
 export default function Home() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+  const [screen, setScreen] = useState<Screen>("start");
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [scores, setScores] = useState<Scores>({
+    earlyBird: 0,
+    adventurer: 0,
+    intellectual: 0,
+  });
+
+  const handleStart = () => {
+    setScreen("quiz");
+    setCurrentQuestion(0);
+    setScores({ earlyBird: 0, adventurer: 0, intellectual: 0 });
+  };
+
+  const handleAnswer = (personality: PersonalityType) => {
+    const newScores = {
+      ...scores,
+      [personality]: scores[personality] + 1,
+    };
+    setScores(newScores);
+
+    if (currentQuestion < questions.length - 1) {
+      setCurrentQuestion(currentQuestion + 1);
+    } else {
+      setScreen("results");
+    }
+  };
+
+  const handleRestart = () => {
+    setScreen("start");
+    setCurrentQuestion(0);
+    setScores({ earlyBird: 0, adventurer: 0, intellectual: 0 });
+  };
+
+  const getResults = () => {
+    const total = questions.length;
+    const percentages = {
+      earlyBird: Math.round((scores.earlyBird / total) * 100),
+      adventurer: Math.round((scores.adventurer / total) * 100),
+      intellectual: Math.round((scores.intellectual / total) * 100),
+    };
+
+    const primaryType = (Object.keys(scores) as PersonalityType[]).reduce(
+      (a, b) => (scores[a] > scores[b] ? a : b)
+    );
+
+    return { percentages, primaryType };
+  };
+
+  if (screen === "start") {
+    return (
+      <div className="min-h-screen bg-[#fafafa] flex items-center justify-center p-4">
+        <div className="card text-center max-w-md w-full">
+          <h1 className="text-3xl font-semibold text-[#1a1a1a] mb-3">
+            Coffee Personality Quiz
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-[#666] mb-8">
+            Discover which coffee matches your unique personality in just 5 questions.
           </p>
+          <button onClick={handleStart} className="btn-primary">
+            Start Quiz
+          </button>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </div>
+    );
+  }
+
+  if (screen === "quiz") {
+    const question = questions[currentQuestion];
+    return (
+      <div className="min-h-screen bg-[#fafafa] flex items-center justify-center p-4">
+        <div className="card max-w-lg w-full">
+          <div className="text-[#666] text-sm mb-6">
+            Question {currentQuestion + 1} of {questions.length}
+          </div>
+          <h2 className="text-xl font-medium text-[#1a1a1a] mb-6">
+            {question.question}
+          </h2>
+          <div className="space-y-3">
+            {question.answers.map((answer, index) => (
+              <button
+                key={index}
+                onClick={() => handleAnswer(answer.personality)}
+                className="answer-btn"
+              >
+                {answer.text}
+              </button>
+            ))}
+          </div>
         </div>
-      </main>
+      </div>
+    );
+  }
+
+  const { percentages, primaryType } = getResults();
+  const primary = personalities[primaryType];
+
+  return (
+    <div className="min-h-screen bg-[#fafafa] flex items-center justify-center p-4">
+      <div className="card max-w-lg w-full">
+        <div className="text-center mb-6">
+          <div className="text-4xl mb-4">☕</div>
+          <h2 className="text-2xl font-semibold text-[#1a1a1a] mb-2">
+            You are {primary.name}!
+          </h2>
+          <p className="text-[#666]">{primary.description}</p>
+        </div>
+
+        <div className="bg-[#fafafa] rounded-lg p-4 mb-6">
+          <h3 className="font-medium text-[#1a1a1a] mb-1">
+            Your Coffee Match: {primary.coffeeMatch}
+          </h3>
+          <p className="text-[#666] text-sm">{primary.coffeeDescription}</p>
+        </div>
+
+        <div className="mb-6">
+          <h3 className="font-medium text-[#1a1a1a] mb-3">Your Breakdown</h3>
+          <div className="space-y-3">
+            {(Object.keys(percentages) as PersonalityType[]).map((type) => (
+              <div key={type}>
+                <div className="flex justify-between text-sm mb-1">
+                  <span className="text-[#333]">{personalities[type].name}</span>
+                  <span className="text-[#666]">{percentages[type]}%</span>
+                </div>
+                <div className="h-2 bg-[#e5e5e5] rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-[#333] rounded-full transition-all duration-500"
+                    style={{ width: `${percentages[type]}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <button onClick={handleRestart} className="btn-primary w-full">
+          Take Quiz Again
+        </button>
+      </div>
     </div>
   );
 }
